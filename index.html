@@ -49,13 +49,13 @@ header .top{display:flex;justify-content:space-between;align-items:center}
 header h1{font-size:20px;margin:0}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
 .hero .lbl{font-size:13px;opacity:.75}
-.hero .big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:clamp(30px,9vw,46px);font-weight:700;line-height:1.05}
+.hero .big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;white-space:nowrap;font-size:clamp(24px,7.6vw,46px);font-weight:700;line-height:1.05}
 .hero .sub{font-size:14px;opacity:.8}
 #sync{font-size:12px;opacity:.8}
 </style>
 <header>
   <div class="wrap">
-    <div class="top"><h1>Expense tracker</h1><span id="sync">Loading…</span></div>
+    <div class="top"><h1>Expense tracker</h1><a href="#settings" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;min-height:44px"><span id="sync">Loading…</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Settings"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a></div>
     <div class="hero">
       <div><div class="lbl" id="heroLbl">Spent this month</div><div class="big num" id="heroSpent">—</div><div class="sub" id="heroSub"></div></div>
       <div><div class="lbl">Income this month</div><div class="big num" id="heroIncome">—</div><div class="sub" id="heroNet"></div></div>
@@ -202,6 +202,11 @@ header h1{font-size:20px;margin:0}
     <div id="billRows"></div>
     <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="addBillBtn" type="button">Add bill</button><button class="btn sm pri" id="savePlanBtn" type="button">Save plan</button></div>
   </div>
+</section>
+
+<section id="v-set" class="view">
+  <h2 style="margin-top:18px">Settings</h2>
+  <div class="card"><h3>Account &amp; sync</h3><div id="account"></div><p class="small mute" id="storeNote" style="margin:10px 0 0"></p></div>
   <div class="card">
     <h3>Exchange rates to SAR</h3>
     <p class="small mute" style="margin-top:0">Dashboard totals convert foreign amounts with these rates. Edit them if your bank's rate differs.</p>
@@ -210,7 +215,7 @@ header h1{font-size:20px;margin:0}
   </div>
   <div class="card">
     <h3>Backup &amp; restore</h3>
-    <p class="small mute" style="margin-top:0">Everything is stored only on this phone. Export a backup now and then (save it to Files or iCloud/Drive), and import it to move to a new phone or another device.</p>
+    <p class="small mute" style="margin-top:0">A backup file is a copy you control. Export one now and then (to Files, iCloud or Drive); importing adds anything missing.</p>
     <div class="row"><button class="btn sm pri" id="backupBtn" type="button">Export backup</button>
     <label class="btn sm" style="margin:0;color:inherit;font-size:14px;display:inline-flex;align-items:center">Import backup<input type="file" id="restoreFile" accept="application/json,.json" hidden></label>
     <button class="btn sm ghost" id="wipeBtn" type="button" style="color:var(--bad)">Delete all data</button></div>
@@ -245,6 +250,7 @@ nav .dot{position:absolute;margin:-2px 0 0 22px;width:9px;height:9px;border-radi
 <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div id="tip"></div><div id="toast" role="status"></div>
 
+<script src="config.js"></script>
 <script src="parser.js"></script>
 <script src="app.js"></script>
 </body>

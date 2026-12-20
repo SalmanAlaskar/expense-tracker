@@ -30,6 +30,7 @@ const LS = 'et.v1';
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { if (k === LS) toast('Phone storage is full — export a backup and delete old entries.'); } }
 function cacheLocal() {
+  if (cloud) return; // signed in: the cloud database keeps its own offline copy
   lsSet(LS, { txns: [...S.txns.values()], cards: [...S.cards.values()], checks: [...S.checks.entries()], settings: S.settings });
 }
 function loadLocal() {
@@ -43,12 +44,101 @@ function mergeSettings(s) {
   const d = DEF_SETTINGS(); s = s || {};
   return { merchantMap: Object.assign({}, s.merchantMap || {}), fx: Object.assign(d.fx, s.fx || {}), plan: Object.assign(d.plan, s.plan || {}), cats: (s.cats || []).slice() };
 }
-function putTxn(t) { S.txns.set(t.id, t); cacheLocal(); renderAll(); }
-function delTxn(id) { S.txns.delete(id); cacheLocal(); renderAll(); }
-function putCard(c) { S.cards.set(c.id, c); cacheLocal(); renderAll(); }
-function delCard(id) { S.cards.delete(id); cacheLocal(); renderAll(); }
-function putCheck(k, v) { S.checks.set(k, v); cacheLocal(); renderAll(); }
-function putSettings() { cacheLocal(); renderAll(); }
+// ---------- cloud sync (Firebase) ----------
+// Signed in: every change is written to Firestore under users/<uid>/..., which syncs to the other phone
+// and keeps an offline copy in IndexedDB. Signed out / not set up: data lives in this phone's localStorage.
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+let FX = null, cloud = null, unsubs = [], setTimer = null;
+const clean = o => JSON.parse(JSON.stringify(o));
+function cw(col, id, data) {
+  if (!cloud) return;
+  const ref = FX.D.doc(FX.fs, 'users', cloud.uid, col, id);
+  (data === null ? FX.D.deleteDoc(ref) : FX.D.setDoc(ref, clean(data))).catch(e => toast('Sync problem: ' + (e.code || e.message || 'unknown')));
+}
+async function bulkWrite(col, items) { // items: [id, data]
+  if (!cloud) return;
+  for (let i = 0; i < items.length; i += 400) {
+    const b = FX.D.writeBatch(FX.fs);
+    items.slice(i, i + 400).forEach(([id, d]) => b.set(FX.D.doc(FX.fs, 'users', cloud.uid, col, id), clean(d)));
+    b.commit().catch(e => toast('Sync problem: ' + (e.code || 'unknown')));
+  }
+}
+function putTxn(t) { S.txns.set(t.id, t); cacheLocal(); renderAll(); cw('txns', t.id, t); }
+function delTxn(id) { S.txns.delete(id); cacheLocal(); renderAll(); cw('txns', id, null); }
+function putCard(c) { S.cards.set(c.id, c); cacheLocal(); renderAll(); cw('cards', c.id, c); }
+function delCard(id) { S.cards.delete(id); cacheLocal(); renderAll(); cw('cards', id, null); }
+function putCheck(k, v) { S.checks.set(k, v); cacheLocal(); renderAll(); cw('checks', k, v); }
+function putSettings() {
+  cacheLocal(); renderAll();
+  if (!cloud) return;
+  clearTimeout(setTimer); setTimer = setTimeout(() => cw('meta', 'settings', S.settings), 500);
+}
+const setSync = (txt) => { $('sync').textContent = txt; };
+async function startCloud() {
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey) { setSync('On this phone only'); renderAll(); return; }
+  setSync('Connecting…');
+  try {
+    const [A, U, D] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+    const app = A.initializeApp(cfg);
+    let fs; try { fs = D.initializeFirestore(app, { localCache: D.persistentLocalCache({ tabManager: D.persistentMultipleTabManager() }) }); } catch (e) { fs = D.getFirestore(app); }
+    FX = { A, U, D, fs, auth: U.getAuth(app) };
+    U.onAuthStateChanged(FX.auth, u => u ? onSignedIn(u) : onSignedOut());
+  } catch (e) { setSync('Offline — on this phone'); }
+}
+function onSignedOut() {
+  unsubs.forEach(f => f()); unsubs = []; cloud = null;
+  S.txns.clear(); S.cards.clear(); S.checks.clear(); S.settings = DEF_SETTINGS(); loadLocal();
+  setSync('Not signed in — on this phone only'); renderAll();
+}
+async function onSignedIn(u) {
+  unsubs.forEach(f => f()); unsubs = [];
+  const local = lsGet(LS, null);
+  cloud = { uid: u.uid, email: u.email || '' };
+  const D = FX.D, fs = FX.fs;
+  // first sign-in on this phone: upload what was saved locally, then free the local space
+  if (local && ((local.txns || []).length || (local.cards || []).length)) {
+    bulkWrite('txns', (local.txns || []).map(t => [t.id, t]));
+    bulkWrite('cards', (local.cards || []).map(c => [c.id, c]));
+    bulkWrite('checks', (local.checks || []));
+    try {
+      const sref = D.doc(fs, 'users', u.uid, 'meta', 'settings');
+      const ss = await D.getDoc(sref);
+      if (!ss.exists() && local.settings) D.setDoc(sref, clean(mergeSettings(local.settings)));
+      else if (ss.exists() && local.settings) { const m = mergeSettings(ss.data()); Object.assign(m.merchantMap, local.settings.merchantMap || {}, m.merchantMap); D.setDoc(sref, clean(m)); }
+    } catch (e) {}
+    toast('Moved ' + (local.txns || []).length + ' transactions from this phone to your account');
+    try { localStorage.removeItem(LS); } catch (e) {}
+  }
+  S.txns.clear(); S.cards.clear(); S.checks.clear();
+  const state = { pend: false, cache: true };
+  const label = () => setSync(state.cache ? 'Offline — will sync' : state.pend ? 'Syncing…' : 'Synced ✓');
+  const listen = (name, map) => unsubs.push(D.onSnapshot(D.collection(fs, 'users', u.uid, name), { includeMetadataChanges: true }, snap => {
+    map.clear(); snap.docs.forEach(d => map.set(d.id, Object.assign({}, d.data())));
+    state.cache = snap.metadata.fromCache; state.pend = snap.metadata.hasPendingWrites; label(); renderAll();
+  }, e => { setSync('Sync stopped: ' + (e.code || 'error')); }));
+  listen('txns', S.txns); listen('cards', S.cards); listen('checks', S.checks);
+  unsubs.push(D.onSnapshot(D.doc(fs, 'users', u.uid, 'meta', 'settings'), snap => { if (snap.exists()) { S.settings = mergeSettings(snap.data()); renderAll(); } }));
+  renderAll();
+}
+async function authAction(kind) {
+  const U = FX && FX.U; if (!U) { toast('Sync is not available yet'); return; }
+  const email = ($('auEmail') || {}).value, pass = ($('auPass') || {}).value, msg = $('auMsg');
+  const say = t => { if (msg) msg.textContent = t; };
+  const nice = e => ({ 'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong email or password.', 'auth/user-not-found': 'No account with this email — tap Create account.', 'auth/email-already-in-use': 'This email already has an account — tap Sign in.', 'auth/weak-password': 'Use at least 6 characters.', 'auth/invalid-email': 'Check the email address.', 'auth/popup-blocked': 'Popup blocked — use email and password instead.', 'auth/network-request-failed': 'No internet connection.', 'auth/unauthorized-domain': 'This site is not on Firebase\'s authorized domains list yet.', 'auth/operation-not-allowed': 'This sign-in method is not switched on in Firebase yet.' }[e.code] || (e.code || e.message));
+  try {
+    if (kind === 'google') await U.signInWithPopup(FX.auth, new U.GoogleAuthProvider());
+    else if (kind === 'signout') await U.signOut(FX.auth);
+    else if (kind === 'reset') { if (!email) return say('Type your email first.'); await U.sendPasswordResetEmail(FX.auth, email.trim()); say('Reset link sent to ' + email.trim()); }
+    else {
+      if (!email || !pass) return say('Enter email and password.');
+      say(kind === 'create' ? 'Creating account…' : 'Signing in…');
+      if (kind === 'create') await U.createUserWithEmailAndPassword(FX.auth, email.trim(), pass);
+      else await U.signInWithEmailAndPassword(FX.auth, email.trim(), pass);
+      say('');
+    }
+  } catch (e) { say(nice(e)); }
+}
 
 // ---------- helpers on transactions ----------
 const fx = c => +S.settings.fx[c] || DEF_FX[c] || 1;
@@ -297,7 +387,7 @@ function renderPlan() {
   if (!$('v-plan').contains(document.activeElement)) {
     $('pIncome').value = p.income || ''; $('pPayday').value = p.payday || 27; $('pSave').value = p.savings || ''; $('pInvest').value = p.invest || '';
     $('billRows').innerHTML = (p.bills || []).map(b => billRow(b)).join('') || '<p class="small mute" style="margin:0">No bills yet — add rent, phone, electricity, school fees…</p>';
-    $('fxRows').innerHTML = Object.keys(S.settings.fx).filter(c => c !== 'SAR').map(c => '<div><label for="fx_' + c + '">1 ' + c + ' =</label><input id="fx_' + c + '" data-fx="' + c + '" type="number" step="0.0001" inputmode="decimal" value="' + esc(S.settings.fx[c]) + '"></div>').join('');
+    if (false) $('fxRows').innerHTML = Object.keys(S.settings.fx).filter(c => c !== 'SAR').map(c => '<div><label for="fx_' + c + '">1 ' + c + ' =</label><input id="fx_' + c + '" data-fx="' + c + '" type="number" step="0.0001" inputmode="decimal" value="' + esc(S.settings.fx[c]) + '"></div>').join('');
   }
 }
 const ordinal = n => (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
@@ -317,18 +407,27 @@ function renderAlerts() {
   let planWarn = false;
   if (ps.left && (d >= ps.ci.P || d <= 10)) { planWarn = true; out.push([d >= ps.ci.P && d <= ps.ci.P + 1 ? 'bad' : '', '27', 'Payday tasks: ' + ps.left + ' left', ps.items.filter(i => !i.done).map(i => i.name).join(' · '), 'plan']); }
   else if (ps.ci.daysToNext <= 3 && ps.ci.daysToNext > 0) out.push(['ok', '27', 'Payday in ' + ps.ci.daysToNext + ' day' + (ps.ci.daysToNext === 1 ? '' : 's'), 'Income, bills, savings and investments are on the checklist.', 'plan']);
+  if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && FX && !cloud) out.unshift(['ok', '⇅', 'Sign in to sync your phones', 'Your data is only on this phone until you sign in.', 'settings']);
   $('alerts').innerHTML = out.map(a => '<a href="#' + a[4] + '" class="al ' + a[0] + '" style="text-decoration:none"><span class="ic">' + esc(a[1]) + '</span><span class="t"><b>' + esc(a[2]) + '</b><span class="small" dir="auto">' + esc(a[3]) + '</span></span></a>').join('');
   $('cardDot').hidden = !cardWarn; $('planDot').hidden = !planWarn;
 }
 
+function renderSettings() {
+  const a = $('account');
+  if (!window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey) a.innerHTML = '<p class="small mute" style="margin:0">Sync is not set up yet. Your data is kept on this phone only.</p>';
+  else if (cloud) a.innerHTML = '<p style="margin:0 0 10px">Signed in as <b>' + esc(cloud.email) + '</b>. Use the same account on your other phone and both stay in sync.</p><button class="btn sm ghost" type="button" data-au="signout">Sign out</button>';
+  else if (!a.querySelector('#auEmail')) a.innerHTML = '<p class="small mute" style="margin:0 0 6px">Sign in with the same account on both phones to keep them in sync.</p><label for="auEmail">Email</label><input id="auEmail" type="email" autocomplete="username" inputmode="email"><label for="auPass">Password</label><input id="auPass" type="password" autocomplete="current-password"><div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-au="signin">Sign in</button><button class="btn" type="button" data-au="create">Create account</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" type="button" data-au="google">Continue with Google</button><button class="btn sm ghost" type="button" data-au="reset">Forgot password</button></div><p class="small" id="auMsg" style="color:var(--bad);min-height:1em" role="alert"></p>';
+  if (!$('v-set').contains(document.activeElement)) $('fxRows').innerHTML = Object.keys(S.settings.fx).filter(c => c !== 'SAR').map(c => '<div><label for="fx_' + c + '">1 ' + c + ' =</label><input id="fx_' + c + '" data-fx="' + c + '" type="number" step="0.0001" inputmode="decimal" value="' + esc(S.settings.fx[c]) + '"></div>').join('');
+  $('storeNote').textContent = cloud ? S.txns.size + ' transactions in your account. Each phone keeps an offline copy.' : S.txns.size + ' transactions on this phone.';
+}
 function renderAll() {
   syncFilterUI(); renderHero(); renderAlerts();
   const v = currentView();
-  if (v === 'dash') renderDash(); if (v === 'hist') renderHist(); if (v === 'cards') renderCards(); if (v === 'plan') renderPlan();
+  if (v === 'dash') renderDash(); if (v === 'hist') renderHist(); if (v === 'cards') renderCards(); if (v === 'plan') renderPlan(); if (v === 'set') renderSettings();
 }
 
 // ---------- views ----------
-const ROUTES = { add: 'add', dashboard: 'dash', history: 'hist', cards: 'cards', plan: 'plan' };
+const ROUTES = { add: 'add', dashboard: 'dash', history: 'hist', cards: 'cards', plan: 'plan', settings: 'set' };
 function currentView() { return ROUTES[location.hash.slice(1)] || (S.txns.size ? 'dash' : 'add'); }
 function showView() {
   const v = currentView();
@@ -565,22 +664,25 @@ $('restoreFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); if (!d || !Array.isArray(d.txns)) throw new Error('bad');
-    let added = 0; d.txns.forEach(t => { if (t && t.id && !S.txns.has(t.id)) { S.txns.set(t.id, t); added++; } });
-    (d.cards || []).forEach(c => c && c.id && S.cards.set(c.id, c));
-    (d.checks || []).forEach(([k, v]) => S.checks.set(k, v));
-    if (d.settings) { const m = mergeSettings(d.settings); m.merchantMap = Object.assign({}, m.merchantMap, S.settings.merchantMap); S.settings = m; }
-    cacheLocal(); renderAll(); toast('Restored · ' + added + ' new transactions');
+    const newT = d.txns.filter(t => t && t.id && !S.txns.has(t.id));
+    newT.forEach(t => S.txns.set(t.id, t));
+    const cards = (d.cards || []).filter(c => c && c.id); cards.forEach(c => S.cards.set(c.id, c));
+    const checks = (d.checks || []).filter(x => Array.isArray(x)); checks.forEach(([k, v]) => S.checks.set(k, v));
+    bulkWrite('txns', newT.map(t => [t.id, t])); bulkWrite('cards', cards.map(c => [c.id, c])); bulkWrite('checks', checks);
+    if (d.settings) { const m = mergeSettings(d.settings); m.merchantMap = Object.assign({}, m.merchantMap, S.settings.merchantMap); S.settings = m; putSettings(); }
+    cacheLocal(); renderAll(); toast('Restored · ' + newT.length + ' new transactions');
   } catch (err) { toast('That file is not an expense tracker backup.'); }
   e.target.value = '';
 });
 $('wipeBtn').addEventListener('click', () => {
   const b = $('wipeBtn'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to delete everything'; return; }
+  const ids = [...S.txns.keys()], cids = [...S.cards.keys()], kids = [...S.checks.keys()];
+  if (cloud) { ids.forEach(id => cw('txns', id, null)); cids.forEach(id => cw('cards', id, null)); kids.forEach(id => cw('checks', id, null)); cw('meta', 'settings', DEF_SETTINGS()); }
   S.txns.clear(); S.cards.clear(); S.checks.clear(); S.settings = DEF_SETTINGS(); cacheLocal(); b.textContent = 'Delete all data'; delete b.dataset.sure; renderAll(); toast('All data deleted');
 });
 
 // ---------- boot ----------
 loadLocal();
-$('sync').textContent = 'Saved on this phone';
 // Android "Share" → Expense tracker sends the SMS text here
 {
   const q = new URLSearchParams(location.search); const shared = [q.get('text'), q.get('title')].filter(Boolean).join('\n');
@@ -589,5 +691,7 @@ $('sync').textContent = 'Saved on this phone';
   if (shared) readSms();
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+$('account').addEventListener('click', e => { const b = e.target.closest('[data-au]'); if (b) authAction(b.dataset.au); });
+startCloud();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
