@@ -2,9 +2,9 @@
   "name": "Expense tracker",
   "short_name": "Expenses",
   "description": "Paste bank SMS, see where your money goes, never miss a card due date.",
-  "id": "/expense-tracker/",
-  "start_url": "/expense-tracker/#dashboard",
-  "scope": "/expense-tracker/",
+  "id": "./",
+  "start_url": "./#dashboard",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
@@ -30,7 +30,7 @@
     }
   ],
   "share_target": {
-    "action": "/expense-tracker/",
+    "action": "./",
     "method": "GET",
     "params": {
       "title": "title",
