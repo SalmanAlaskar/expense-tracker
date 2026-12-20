@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Expense tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Expenses">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#666,#9c9c9c);--line:light-dark(#e6e6e6,#262626);--card:light-dark(#f6f6f6,#161616);--mint:#b8f5d0;--mint-ink:light-dark(#0d5c34,#b8f5d0);--field:light-dark(#b8f5d0,#0f2a1c);--on-field:light-dark(#0b0b0b,#b8f5d0);--warn:light-dark(#9a5b00,#ffc266);--warn-bg:light-dark(#fff2dc,#2b2110);--bad:light-dark(#b3261e,#ff8a80);--bad-bg:light-dark(#fde7e5,#2e1412);--good:light-dark(#0d7a3e,#7ee2a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 12px;line-height:1.15}h3{font-size:17px;margin:0 0 8px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mint-ink);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.mint{background:var(--mint);color:#0b0b0b;border-color:var(--mint)}
+.btn.ghost{border-color:var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)}
+textarea{resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--field);color:var(--on-field);padding:calc(14px + env(safe-area-inset-top)) 0 18px}
+header .top{display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:20px;margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.hero .lbl{font-size:13px;opacity:.75}
+.hero .big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:clamp(30px,9vw,46px);font-weight:700;line-height:1.05}
+.hero .sub{font-size:14px;opacity:.8}
+#sync{font-size:12px;opacity:.8}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top"><h1>Expense tracker</h1><span id="sync">Loading…</span></div>
+    <div class="hero">
+      <div><div class="lbl" id="heroLbl">Spent this month</div><div class="big num" id="heroSpent">—</div><div class="sub" id="heroSub"></div></div>
+      <div><div class="lbl">Income this month</div><div class="big num" id="heroIncome">—</div><div class="sub" id="heroNet"></div></div>
+    </div>
+  </div>
+</header>
+
+<style>
+#alerts .al{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--warn-bg);color:var(--warn)}
+#alerts .al.bad{background:var(--bad-bg);color:var(--bad)}
+#alerts .al.ok{background:var(--card);color:var(--ink)}
+#alerts .al b{display:block;color:inherit}
+#alerts .al .t{flex:1}
+#alerts .ic{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid currentColor;flex:none;font-size:14px}
+</style>
+<div class="wrap" id="alerts" aria-live="polite"></div>
+
+<main class="wrap">
+
+<style>
+#v-add .paste{min-height:150px;font-size:16px;line-height:1.5}
+.parsed{border:1.5px solid var(--ink);border-radius:16px;padding:14px;margin:12px 0;background:var(--bg)}
+.parsed .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.parsed .amt{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:28px;font-weight:700}
+.parsed.low{border-color:var(--warn)}
+.raw{font-size:13px;color:var(--mute);white-space:pre-wrap;direction:auto;max-height:80px;overflow:auto;background:var(--card);border-radius:10px;padding:8px;margin-top:8px}
+</style>
+<section id="v-add" class="view">
+  <h2 style="margin-top:18px">Paste a bank message</h2>
+  <p class="mute small" style="margin-top:-6px">Copy the SMS from your bank and paste it here — several at once works, separated by a blank line. Arabic and English both work. On Android you can also long-press the SMS → Share → Expenses.</p>
+  <textarea id="sms" class="paste" dir="auto" placeholder="شراء عبر نقاط البيع&#10;بطاقة: 4321;مدى&#10;مبلغ: SAR 45.50&#10;لدى: STARBUCKS&#10;في: 2026-12-20 14:33"></textarea>
+  <div class="row" style="margin-top:10px">
+    <button class="btn pri" id="pasteBtn" type="button">Paste from clipboard</button>
+    <button class="btn" id="readBtn" type="button">Read message</button>
+    <button class="btn ghost" id="manualBtn" type="button">Add manually</button>
+  </div>
+  <div id="parsedList"></div>
+</section>
+
+<style>
+.filters{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
+.filters select,.filters input{width:auto;flex:none;min-height:40px;font-size:15px;padding:6px 10px}
+.filters input[type=search]{width:150px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+@media(min-width:620px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--card);border-radius:14px;padding:12px}
+.kpi .v{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:24px;font-weight:700;line-height:1.1}
+.kpi .l{font-size:13px;color:var(--mute)}
+.bars .b{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;font-size:14px;cursor:pointer;border-radius:8px}
+.bars .b:hover .fill{filter:brightness(.92)}
+.bars .track{height:14px}
+.bars .fill{height:100%;background:var(--ink);border-radius:0 4px 4px 0;min-width:2px}
+.bars .b.sel .fill{background:var(--mint-ink)}
+.bars .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .val{font-variant-numeric:tabular-nums;font-weight:600}
+#trend{width:100%;height:170px;display:block}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;display:none;z-index:50}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;background:var(--bg)}
+</style>
+<section id="v-dash" class="view">
+  <div class="filters" id="filters" role="group" aria-label="Filters">
+    <select id="fRange" aria-label="Date range">
+      <option value="this">This month</option><option value="last">Last month</option><option value="cycle">Pay cycle (27th→26th)</option><option value="3m">Last 3 months</option><option value="ytd">This year</option><option value="all">All time</option><option value="custom">Custom…</option>
+    </select>
+    <input type="date" id="fFrom" aria-label="From" hidden><input type="date" id="fTo" aria-label="To" hidden>
+    <select id="fType" aria-label="Type"><option value="">All types</option></select>
+    <select id="fCat" aria-label="Category"><option value="">All categories</option></select>
+    <select id="fCard" aria-label="Card"><option value="">All cards</option></select>
+    <select id="fCur" aria-label="Currency"><option value="">All currencies</option></select>
+    <input type="search" id="fQ" placeholder="Search merchant" aria-label="Search merchant">
+  </div>
+  <div class="chips" id="activeChips"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h3>Daily spending</h3><svg id="trend" role="img" aria-label="Daily spending chart"></svg><div class="small mute" id="trendNote"></div></div>
+  <div class="card"><h3>By category</h3><p class="small mute" style="margin:-4px 0 6px">Tap a category to filter.</p><div class="bars" id="byCat"></div></div>
+  <div class="card"><h3>Top merchants</h3><div class="bars" id="byMer"></div></div>
+  <div class="card"><h3>By day of week</h3><div class="bars" id="byDow"></div></div>
+  <div class="card"><h3>Month by month</h3><div id="byMonth"></div></div>
+</section>
+
+<style>
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.tx .m{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:auto}
+.tx .a{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;text-align:end;font-variant-numeric:tabular-nums}
+.tx .a.in{color:var(--good)}
+.tx .d{font-size:13px;color:var(--mute)}
+.daygrp{font-size:13px;font-weight:600;color:var(--mute);padding:14px 4px 4px;border-bottom:1px solid var(--line)}
+</style>
+<section id="v-hist" class="view">
+  <div class="row" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">Transactions</h2>
+    <div class="row"><button class="btn sm ghost" id="csvBtn" type="button">Export CSV</button></div></div>
+  <p class="small mute" id="histNote">Uses the same filters as the dashboard.</p>
+  <div id="txList"></div>
+</section>
+
+<style>
+.cc{border-radius:16px;padding:16px;margin:12px 0;background:var(--card)}
+.cc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cc .bal{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:28px;font-weight:700}
+.meter{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;background:var(--ink)}
+.status{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px}
+.status.ok{background:var(--mint);color:#0b0b0b}.status.soon{background:var(--warn-bg);color:var(--warn)}.status.bad{background:var(--bad-bg);color:var(--bad)}.status.idle{background:var(--line);color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.kv div{font-size:13px;color:var(--mute)}.kv b{display:block;color:var(--ink);font-size:15px}
+</style>
+<section id="v-cards" class="view">
+  <div class="row" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">Credit cards</h2><button class="btn sm pri" id="addCardBtn" type="button">Add card</button></div>
+  <p class="small mute">Purchases with a matching last-4 build each statement. Payment messages are matched to the card and clear the due amount.</p>
+  <div id="cardSuggest"></div>
+  <div id="cardList"></div>
+  <div class="card"><h3>Reminders on your phone</h3>
+    <p class="small mute" style="margin-top:0">This page can't send notifications by itself. Download a calendar file and open it on your phone: it adds repeating reminders for each card's due date (3 days and 1 day before) and for the 27th.</p>
+    <button class="btn" id="icsBtn" type="button">Download calendar reminders (.ics)</button>
+  </div>
+</section>
+
+<style>
+.chk{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.chk input{width:26px;height:26px;min-height:0;flex:none;accent-color:#0d7a3e}
+.chk .t{flex:1}.chk .amt{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700}
+.bill{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;margin:6px 0}
+.prog{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--mint-ink)}
+</style>
+<section id="v-plan" class="view">
+  <h2 style="margin-top:18px">Payday checklist</h2>
+  <p class="mute small" style="margin-top:-6px" id="planSub"></p>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><b id="planCycle"></b><span class="small mute" id="planCount"></span></div>
+    <div class="prog" style="margin:8px 0 4px"><i id="planProg"></i></div>
+    <div id="planList"></div>
+    <p class="small mute">Ticking an item logs it as a transaction with the planned amount (untick to remove it). Salary is ticked for you when a salary message is logged.</p>
+  </div>
+  <div class="card">
+    <h3>Monthly plan</h3>
+    <div class="grid2">
+      <div><label for="pIncome">Expected income (SAR)</label><input id="pIncome" inputmode="decimal" type="number" step="0.01"></div>
+      <div><label for="pPayday">Payday (day of month)</label><input id="pPayday" inputmode="numeric" type="number" min="1" max="28"></div>
+      <div><label for="pSave">Savings transfer (SAR)</label><input id="pSave" inputmode="decimal" type="number" step="0.01"></div>
+      <div><label for="pInvest">Investment transfer (SAR)</label><input id="pInvest" inputmode="decimal" type="number" step="0.01"></div>
+    </div>
+    <label>Monthly bills</label>
+    <div id="billRows"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="addBillBtn" type="button">Add bill</button><button class="btn sm pri" id="savePlanBtn" type="button">Save plan</button></div>
+  </div>
+  <div class="card">
+    <h3>Exchange rates to SAR</h3>
+    <p class="small mute" style="margin-top:0">Dashboard totals convert foreign amounts with these rates. Edit them if your bank's rate differs.</p>
+    <div id="fxRows" class="grid2"></div>
+    <button class="btn sm pri" id="saveFxBtn" type="button" style="margin-top:10px">Save rates</button>
+  </div>
+  <div class="card">
+    <h3>Backup &amp; restore</h3>
+    <p class="small mute" style="margin-top:0">Everything is stored only on this phone. Export a backup now and then (save it to Files or iCloud/Drive), and import it to move to a new phone or another device.</p>
+    <div class="row"><button class="btn sm pri" id="backupBtn" type="button">Export backup</button>
+    <label class="btn sm" style="margin:0;color:inherit;font-size:14px;display:inline-flex;align-items:center">Import backup<input type="file" id="restoreFile" accept="application/json,.json" hidden></label>
+    <button class="btn sm ghost" id="wipeBtn" type="button" style="color:var(--bad)">Delete all data</button></div>
+  </div>
+</section>
+
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:600;min-height:56px;justify-content:center}
+nav a svg{width:24px;height:24px}
+nav a[aria-current=page]{color:var(--ink)}
+nav a[aria-current=page] svg{background:var(--mint);color:#0b0b0b;border-radius:10px;padding:2px;width:36px;height:28px}
+nav .dot{position:absolute;margin:-2px 0 0 22px;width:9px;height:9px;border-radius:50%;background:var(--bad)}
+</style>
+<nav aria-label="Sections"><div class="in">
+  <a href="#add" data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>Add</a>
+  <a href="#dashboard" data-v="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</a>
+  <a href="#history" data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History</a>
+  <a href="#cards" data-v="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>Cards<span class="dot" id="cardDot" hidden></span></a>
+  <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 13"/></svg>27th<span class="dot" id="planDot" hidden></span></a>
+</div></nav>
+
+<style>
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:600px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;display:none;max-width:90vw}
+</style>
+<div class="sheet-bg" id="sheetBg" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div id="tip"></div><div id="toast" role="status"></div>
+
+<script src="parser.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
