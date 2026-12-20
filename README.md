@@ -19,35 +19,27 @@ A personal expense tracker that runs on Android and iPhone as an installable web
 
 | Part | Where | What it does |
 |---|---|---|
-| `index.html`, `app.js`, `parser.js` | Cloudflare Pages | The app (no build step) |
-| `sw.js`, `manifest.webmanifest` | Cloudflare Pages | Offline use, install, Android share target |
-| `functions/api/sync.js` | Cloudflare Pages Functions | Sync API: verifies the Access sign-in, reads/writes D1 |
+| `public/` (`index.html`, `app.js`, `parser.js`, `sw.js`, manifest, icons) | Cloudflare Workers static assets | The app (no build step), offline use, install, Android share |
+| `worker.js` + `functions/api/sync.js` | Cloudflare Worker | Sync API: verifies the Access sign-in, reads/writes D1 |
+| `wrangler.jsonc` | — | Worker settings and the D1 binding |
 | D1 database (binding `DB`) | Cloudflare | Master copy of the data (table `items`, created automatically) |
 | Cloudflare Access | Cloudflare Zero Trust | Email one-time-PIN login, only your email allowed |
 | IndexedDB | Each phone | Full offline copy + queue of changes not yet sent |
 
 Free plan limits (D1: 5 GB storage, 5M rows read and 100k rows written per day; Access: up to 50 users) are far above what one person needs.
 
-## Cloudflare setup
+## Cloudflare setup (Workers)
 
-1. **Pages:** dash.cloudflare.com → *Workers & Pages* → *Create* → *Pages* → *Connect to Git* → choose this repo. Framework preset *None*, build command empty, build output directory `/`. Deploy and note the `https://<project>.pages.dev` address.
-2. **D1:** *Storage & Databases* → *D1* → *Create database* → name `expense-tracker`.
-3. **Bind it:** Pages project → *Settings* → *Bindings* → *Add* → *D1 database* → variable name `DB` → `expense-tracker`.
-4. **Access:** one.dash.cloudflare.com → pick a team name (Free plan) → *Access* → *Applications* → *Add* → *Self-hosted*:
-   - Domains: `<project>.pages.dev` and `*.<project>.pages.dev`
-   - Session duration: 1 month
-   - Policy: *Allow*, Include → *Emails* → your email(s)
-   - Login method: *One-time PIN*
-   - After saving, copy the **Application Audience (AUD) tag**.
-5. **Variables:** Pages project → *Settings* → *Variables and secrets* → add `TEAM_DOMAIN` = `https://<team>.cloudflareaccess.com` and `POLICY_AUD` = the AUD tag.
-6. **Redeploy:** *Deployments* → latest → *Retry deployment*.
-
-Then open the pages.dev address on each phone, sign in with your email + PIN, and install it (iPhone: Share → Add to Home Screen; Android: ⋮ → Install app).
+1. dash.cloudflare.com → *Workers & Pages* → *Create* → *Import a repository* → this repo. Build command empty, deploy command `npx wrangler deploy`. Deploy. The D1 database `expense-tracker` is created automatically from `wrangler.jsonc`.
+2. Note the address: `https://expense-tracker.<subdomain>.workers.dev`.
+3. Access: one.dash.cloudflare.com → *Access* → *Applications* → *Add* → *Self-hosted*, domain = that workers.dev address, session 1 month, policy *Allow* → *Emails* → your email, login method *One-time PIN*. Copy the **AUD tag**.
+4. Worker → *Settings* → *Variables and secrets*: `TEAM_DOMAIN` = `https://<team>.cloudflareaccess.com`, `POLICY_AUD` = the AUD tag (kept across deploys by `keep_vars`).
+5. Worker → *Settings* → *Domains & Routes*: turn **off** *Preview URLs* (only the protected address should serve the app).
 
 ## Local testing
 
 ```
-npx wrangler pages dev . --d1 DB=local-db --binding LOCAL_DEV_ONLY_EMAIL=you@example.com
+npx wrangler dev --var LOCAL_DEV_ONLY_EMAIL:you@example.com
 ```
 `LOCAL_DEV_ONLY_EMAIL` skips the sign-in check — never set it on the real Cloudflare project.
 
