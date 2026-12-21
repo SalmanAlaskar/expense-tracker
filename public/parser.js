@@ -159,7 +159,7 @@
     ['Bills & utilities', /\bstc\b|اس تي سي|mobily|موبايلي|zain|زين|virgin|salam|سلام|\bsec\b|الكهرباء|كهرباء|electric|المياه|مياه|nwc|water|internet|انترنت منزلي|sadad|سداد|absher|أبشر|ابشر|muqeem|المرور|traffic/i],
     ['Health', /pharmacy|صيدلي|nahdi|النهدي|dawaa|الدواء|whites|hospital|مستشفى|clinic|عيادة|مجمع طبي|medical|dental|اسنان|أسنان|lab\b|مختبر|optic|بصريات/i],
     ['Subscriptions', /netflix|نتفليكس|spotify|سبوتيفاي|apple\.com|itunes|icloud|google|youtube|shahid|شاهد|osn|anghami|أنغامي|disney|amazon prime|chatgpt|openai|claude|anthropic|microsoft|adobe|playstation|xbox|steam/i],
-    ['Shopping', /amazon|امازون|أمازون|noon|نون|jarir|جرير|extra|اكسترا|إكسترا|ikea|ايكيا|\\bshein\\b|شي ان|centrepoint|سنتربوينت|namshi|نمشي|h&m|zara|زارا|max\b|redtag|ريد تاق|saco|ساكو|home centre|هوم سنتر|mall|مول|aliexpress|temu|nike|adidas|sephora|سيفورا|golden scent|العطور/i],
+    ['Shopping', /amazon|امازون|أمازون|noon|نون|jarir|جرير|extra|اكسترا|إكسترا|ikea|ايكيا|\bshein\b|شي ان|centrepoint|سنتربوينت|namshi|نمشي|h&m|zara|زارا|max\b|redtag|ريد تاق|saco|ساكو|home centre|هوم سنتر|mall|مول|aliexpress|temu|nike|adidas|sephora|سيفورا|golden scent|العطور/i],
     ['Travel', /saudia|السعودية للطيران|الخطوط السعودية|flynas|طيران ناس|flyadeal|طيران أديل|emirates|qatar airways|booking|airbnb|hotel|فندق|marriott|hilton|agoda|almosafer|المسافر|tajawal|expedia|airline|airport|مطار/i],
     ['Kids & family', /baby|بيبي|mothercare|مذركير|toys|ألعاب|العاب|kids|أطفال|اطفال|nursery|حضانة|pampers|babyshop/i],
     ['Education', /school|مدرسة|مدارس|university|جامعة|academy|أكاديمية|course|udemy|coursera|tuition|رسوم دراسية|مكتبة/i],
