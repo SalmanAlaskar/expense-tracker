@@ -1,7 +1,7 @@
 // Offline support. App files: network first (so updates arrive), cached copy when offline.
 // Sign-in redirects (Cloudflare Access) and /api calls are never cached.
-const CACHE = 'expense-tracker-v5';
-const SHELL = ['./', 'index.html', 'app.js', 'parser.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'expense-tracker-v6';
+const SHELL = ['./', 'index.html', 'app.js', 'i18n.js', 'parser.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => fetch(u, { redirect: 'manual' }).then(r => r.ok && r.type === 'basic' ? c.put(u, r) : null).catch(() => {})))).then(() => self.skipWaiting()));
 });

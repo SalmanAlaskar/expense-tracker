@@ -4,6 +4,10 @@ A personal expense tracker that runs on Android and iPhone as an installable web
 
 ## Features
 
+- **Look:** dark fintech design with colour-coded category icons, a category donut chart, card-style credit cards and a floating tab bar with a big + button.
+- **English / Arabic:** switch from the top bar or Settings; Arabic flips the whole layout right-to-left. Translations live in `public/i18n.js`.
+- **Updates:** Settings shows the version and has an *Update now* button that clears the phone's saved copy and reloads.
+
 - **Paste bank SMS** (Arabic or English, Arabic numerals too): amount, currency, merchant, type, card, date, time, day. Several messages at once; duplicates flagged.
 - **Android share:** long-press an SMS → Share → *Expenses*.
 - **Dashboard** for any period (this/last month, 27th→26th pay cycle, 3 months, year, all, custom) with comparison to the previous period.
@@ -22,7 +26,7 @@ A personal expense tracker that runs on Android and iPhone as an installable web
 
 | Part | Where | What it does |
 |---|---|---|
-| `public/` (`index.html`, `app.js`, `parser.js`, `sw.js`, manifest, icons) | Cloudflare Workers static assets | The app (no build step), offline use, install, Android share |
+| `public/` (`index.html`, `app.js`, `i18n.js`, `parser.js`, `sw.js`, manifest, icons) | Cloudflare Workers static assets | The app (no build step), offline use, install, Android share |
 | `worker.js` + `functions/api/sync.js` | Cloudflare Worker | Sync API: verifies the Access sign-in, reads/writes D1 |
 | `wrangler.jsonc` | — | Worker settings and the D1 binding |
 | D1 database (binding `DB`) | Cloudflare | Master copy of the data (table `items`, created automatically) |
