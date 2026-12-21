@@ -18,6 +18,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#666,#9c9c9c);--line:light-dark(#e6e6e6,#262626);--card:light-dark(#f6f6f6,#161616);--mint:#b8f5d0;--mint-ink:light-dark(#0d5c34,#b8f5d0);--field:light-dark(#b8f5d0,#0f2a1c);--on-field:light-dark(#0b0b0b,#b8f5d0);--warn:light-dark(#9a5b00,#ffc266);--warn-bg:light-dark(#fff2dc,#2b2110);--bad:light-dark(#b3261e,#ff8a80);--bad-bg:light-dark(#fde7e5,#2e1412);--good:light-dark(#0d7a3e,#7ee2a8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
 h2{font-size:22px;margin:0 0 12px;line-height:1.15}h3{font-size:17px;margin:0 0 8px}
@@ -38,6 +39,18 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0}
 .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.chip{font-size:14px;border:1.5px solid var(--line);border-radius:99px;padding:7px 12px;background:var(--bg);min-height:36px;color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.seg{flex:none;font-size:14px;font-weight:600;border:0;border-radius:99px;padding:8px 14px;background:var(--card);color:var(--mute);min-height:38px}
+.seg.on{background:var(--mint);color:#0b0b0b}
+.segs{display:flex;gap:6px;flex-wrap:wrap}
+.btn.danger{color:var(--bad)}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.sheet-head h2{margin:0}
+.sheet-foot{display:flex;gap:8px;justify-content:space-between;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--bg);padding:12px 0 4px;margin-top:16px;border-top:1px solid var(--line)}
+.sheet-foot .btn{flex:1}
+.fs{margin:14px 0}.fs h4{margin:0 0 8px;font-size:13px;color:var(--mute);font-weight:600}
+details.more,details.orig{margin-top:10px}details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -52,13 +65,14 @@ header h1{font-size:20px;margin:0}
 .hero .big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;white-space:nowrap;font-size:clamp(24px,7.6vw,46px);font-weight:700;line-height:1.05}
 .hero .sub{font-size:14px;opacity:.8}
 #sync{font-size:12px;opacity:.8}
+body.compact header{padding-bottom:10px}body.compact .hero{display:none}
 </style>
 <header>
   <div class="wrap">
     <div class="top"><h1>Expense tracker</h1><a href="#settings" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;min-height:44px"><span id="sync">Loading…</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Settings"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a></div>
     <div class="hero">
       <div><div class="lbl" id="heroLbl">Spent this month</div><div class="big num" id="heroSpent">—</div><div class="sub" id="heroSub"></div></div>
-      <div><div class="lbl">Income this month</div><div class="big num" id="heroIncome">—</div><div class="sub" id="heroNet"></div></div>
+      <div><div class="lbl">Income</div><div class="big num" id="heroIncome">—</div><div class="sub" id="heroNet"></div></div>
     </div>
   </div>
 </header>
@@ -73,10 +87,33 @@ header h1{font-size:20px;margin:0}
 </style>
 <div class="wrap" id="alerts" aria-live="polite"></div>
 
+<style>
+#toolbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:10px 0 6px;margin:0 -16px;padding-inline:16px;border-bottom:1px solid var(--line)}
+#periods{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}#periods::-webkit-scrollbar{display:none}
+.tbar{display:flex;gap:8px;align-items:center}
+.tbar input{min-height:42px;border-radius:99px;padding:8px 14px}
+.ibtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;position:relative}
+.ibtn svg{width:18px;height:18px}
+.badge{background:var(--mint);color:#0b0b0b;border-radius:99px;font-size:12px;min-width:20px;height:20px;display:inline-grid;place-items:center;padding:0 5px}
+#activeChips:not(:empty){margin-top:8px}#activeChips .chip{font-size:13px;min-height:32px;padding:4px 10px}
+#customRange{margin-bottom:8px}
+</style>
 <main class="wrap">
+<div id="toolbar" hidden>
+  <div id="periods" role="group" aria-label="Period"></div>
+  <div id="customRange" class="grid2" hidden><input type="date" id="fFrom" aria-label="From date"><input type="date" id="fTo" aria-label="To date"></div>
+  <div class="tbar">
+    <input type="search" id="fQ" placeholder="Search" aria-label="Search transactions" dir="auto">
+    <button class="ibtn" id="filterBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filters<span class="badge" id="filterCount" hidden></span></button>
+    <button class="ibtn" id="shareBtn" type="button" aria-label="Share and export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+  </div>
+  <div class="chips" id="activeChips"></div>
+</div>
 
 <style>
-#v-add .paste{min-height:150px;font-size:16px;line-height:1.5}
+#v-add .paste{min-height:130px;font-size:16px;line-height:1.5;padding-inline-end:44px}
+.smswrap{position:relative}.clearx{position:absolute;top:8px;inset-inline-end:8px;width:32px;height:32px;border-radius:50%;border:0;background:var(--card);color:var(--mute)}
+.addbtns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:8px}.addbtns .btn{padding-inline:8px}
 .parsed{border:1.5px solid var(--ink);border-radius:16px;padding:14px;margin:12px 0;background:var(--bg)}
 .parsed .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .parsed .amt{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:28px;font-weight:700}
@@ -86,11 +123,11 @@ header h1{font-size:20px;margin:0}
 <section id="v-add" class="view">
   <h2 style="margin-top:18px">Paste a bank message</h2>
   <p class="mute small" style="margin-top:-6px">Copy the SMS from your bank and paste it here — several at once works, separated by a blank line. Arabic and English both work. On Android you can also long-press the SMS → Share → Expenses.</p>
-  <textarea id="sms" class="paste" dir="auto" placeholder="شراء عبر نقاط البيع&#10;بطاقة: 4321;مدى&#10;مبلغ: SAR 45.50&#10;لدى: STARBUCKS&#10;في: 2026-12-20 14:33"></textarea>
-  <div class="row" style="margin-top:10px">
-    <button class="btn pri" id="pasteBtn" type="button">Paste from clipboard</button>
-    <button class="btn" id="readBtn" type="button">Read message</button>
-    <button class="btn ghost" id="manualBtn" type="button">Add manually</button>
+  <div class="smswrap"><textarea id="sms" class="paste" dir="auto" placeholder="شراء عبر نقاط البيع&#10;بطاقة: 4321;مدى&#10;مبلغ: SAR 45.50&#10;لدى: STARBUCKS&#10;في: 2026-12-20 14:33"></textarea><button type="button" id="clearBtn" class="clearx" aria-label="Clear" hidden>✕</button></div>
+  <div class="addbtns" style="margin-top:10px">
+    <button class="btn pri" id="pasteBtn" type="button">Paste &amp; read</button>
+    <button class="btn" id="readBtn" type="button">Read</button>
+    <button class="btn ghost" id="manualBtn" type="button">Manual</button>
   </div>
   <div id="parsedList"></div>
 </section>
@@ -103,32 +140,20 @@ header h1{font-size:20px;margin:0}
 @media(min-width:620px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{background:var(--card);border-radius:14px;padding:12px}
 .kpi .v{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:24px;font-weight:700;line-height:1.1}
-.kpi .l{font-size:13px;color:var(--mute)}
+.kpi .l{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpi.wide{grid-column:1/-1}
 .bars .b{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;font-size:14px;cursor:pointer;border-radius:8px}
 .bars .b:hover .fill{filter:brightness(.92)}
 .bars .track{height:14px}
 .bars .fill{height:100%;background:var(--ink);border-radius:0 4px 4px 0;min-width:2px}
 .bars .b.sel .fill{background:var(--mint-ink)}
-.bars .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.bars .val small{color:var(--mute);font-weight:500;margin-inline-start:4px}
 .bars .val{font-variant-numeric:tabular-nums;font-weight:600}
 #trend{width:100%;height:170px;display:block}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;display:none;z-index:50}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
-.chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;background:var(--bg)}
 </style>
 <section id="v-dash" class="view">
-  <div class="filters" id="filters" role="group" aria-label="Filters">
-    <select id="fRange" aria-label="Date range">
-      <option value="this">This month</option><option value="last">Last month</option><option value="cycle">Pay cycle (27th→26th)</option><option value="3m">Last 3 months</option><option value="ytd">This year</option><option value="all">All time</option><option value="custom">Custom…</option>
-    </select>
-    <input type="date" id="fFrom" aria-label="From" hidden><input type="date" id="fTo" aria-label="To" hidden>
-    <select id="fType" aria-label="Type"><option value="">All types</option></select>
-    <select id="fCat" aria-label="Category"><option value="">All categories</option></select>
-    <select id="fCard" aria-label="Card"><option value="">All cards</option></select>
-    <select id="fCur" aria-label="Currency"><option value="">All currencies</option></select>
-    <input type="search" id="fQ" placeholder="Search merchant" aria-label="Search merchant">
-  </div>
-  <div class="chips" id="activeChips"></div>
   <div class="kpis" id="kpis"></div>
   <div class="card"><h3>Daily spending</h3><svg id="trend" role="img" aria-label="Daily spending chart"></svg><div class="small mute" id="trendNote"></div></div>
   <div class="card"><h3>By category</h3><p class="small mute" style="margin:-4px 0 6px">Tap a category to filter.</p><div class="bars" id="byCat"></div></div>
@@ -146,11 +171,27 @@ header h1{font-size:20px;margin:0}
 .daygrp{font-size:13px;font-weight:600;color:var(--mute);padding:14px 4px 4px;border-bottom:1px solid var(--line)}
 </style>
 <section id="v-hist" class="view">
-  <div class="row" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">Transactions</h2>
-    <div class="row"><button class="btn sm ghost" id="csvBtn" type="button">Export CSV</button></div></div>
-  <p class="small mute" id="histNote">Uses the same filters as the dashboard.</p>
+  <div class="row" style="justify-content:space-between;margin-top:14px"><h2 style="margin:0">Transactions</h2><button class="btn sm ghost" id="selBtn" type="button">Select</button></div>
+  <div class="hsum"><div id="histSum"></div><select id="fSort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="big">Largest first</option><option value="small">Smallest first</option></select></div>
   <div id="txList"></div>
 </section>
+<style>
+.hsum{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
+#histSum{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute)}#histSum b{color:var(--ink)}#histSum b.in{color:var(--good)}
+#fSort{width:auto;min-height:38px;font-size:14px;padding:6px 10px}
+.tx{grid-template-columns:auto minmax(0,1fr) auto}
+.tx .ck{grid-row:1/3;width:0;transition:width .15s}
+body.selecting .tx .ck{width:26px;height:26px;border:2px solid var(--line);border-radius:8px;align-self:center;margin-inline-end:6px}
+body.selecting .tx.on .ck{background:var(--mint);border-color:var(--mint);box-shadow:inset 0 0 0 4px var(--bg)}
+.tx.on{background:var(--card)}
+.daygrp{display:flex;justify-content:space-between}
+.empty{margin-top:16px}
+#bulkBar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:25;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 12px;background:var(--ink);color:var(--bg)}
+#bulkBar[hidden]{display:none}
+#bulkBar button{min-height:40px;padding:6px 12px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--bg) 35%,transparent);background:transparent;color:var(--bg);font-weight:600;font-size:14px}
+#bulkCount{font-weight:600;font-size:14px;margin-inline-end:4px}
+body.selecting{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+</style>
 
 <style>
 .cc{border-radius:16px;padding:16px;margin:12px 0;background:var(--card)}
@@ -245,9 +286,24 @@ nav .dot{position:absolute;margin:-2px 0 0 22px;width:9px;height:9px;border-radi
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet-bg[hidden]{display:none}
 .sheet{background:var(--bg);width:100%;max-width:600px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;display:none;max-width:90vw}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;display:none;align-items:center;gap:14px;max-width:92vw}
+#toast button{background:none;border:0;color:var(--mint);font-weight:700;min-height:32px;padding:0 4px}
+.share-it{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.share-it span{display:block;font-size:13px;color:var(--mute)}.share-it .row{flex:none;flex-wrap:nowrap}
+#report{display:none}
+@media print{
+  body>*:not(#report){display:none!important}
+  body{background:#fff;color:#111;padding:0}
+  #report{display:block!important;font:11pt/1.4 Inter,"IBM Plex Sans Arabic",sans-serif;color:#111}
+  #report h1{font:700 20pt "Space Grotesk",sans-serif;margin:0 0 4pt}#report h2{font:700 13pt "Space Grotesk",sans-serif;margin:16pt 0 6pt}
+  .rp-sub{color:#555;margin:0 0 12pt}.rp-kpis{display:flex;gap:10pt}.rp-kpis div{flex:1;border:1px solid #ddd;border-radius:6pt;padding:8pt}.rp-kpis span{display:block;color:#555;font-size:9pt}.rp-kpis b{font-size:13pt}
+  #report table{width:100%;border-collapse:collapse}#report th,#report td{border-bottom:1px solid #e5e5e5;padding:4pt 6pt;text-align:left;font-size:10pt}#report th{background:#b8f5d0}#report th.r{text-align:right}#report td .r{text-align:right;display:block}
+  #report tr{break-inside:avoid}
+}
 </style>
 <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div id="bulkBar" hidden role="toolbar" aria-label="Selected transactions"><span id="bulkCount">0 selected</span><button type="button" id="selAll">All</button><button type="button" data-bulk="cat">Category</button><button type="button" data-bulk="share">Share</button><button type="button" data-bulk="del">Delete</button></div>
+<div id="report" aria-hidden="true"></div>
 <div id="tip"></div><div id="toast" role="status"></div>
 
 <script src="parser.js"></script>

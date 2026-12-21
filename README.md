@@ -6,7 +6,10 @@ A personal expense tracker that runs on Android and iPhone as an installable web
 
 - **Paste bank SMS** (Arabic or English, Arabic numerals too): amount, currency, merchant, type, card, date, time, day. Several messages at once; duplicates flagged.
 - **Android share:** long-press an SMS → Share → *Expenses*.
-- **Dashboard** with filters (date range incl. 27th→26th pay cycle, type, category, card, currency, merchant search).
+- **Dashboard** for any period (this/last month, 27th→26th pay cycle, 3 months, year, all, custom) with comparison to the previous period.
+- **Filters** shared by Dashboard and History: spending/income, amount range, and multi-select type, category, card and currency; search across merchant, note, amount and the original SMS.
+- **History:** totals for what's shown, sort by date or amount, long-press or *Select* for bulk category change, share or delete (with undo).
+- **Share & export** whatever is on screen (or just the selected rows): summary text, a summary picture, a PDF report (via the print screen), or a CSV spreadsheet.
 - **Learns categories** per merchant.
 - **Credit cards:** statement and due dates, balance, payments, utilisation, due-soon and overdue alerts.
 - **Payday checklist (27th):** income, bills, savings and investment transfers.
